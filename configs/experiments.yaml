@@ -10,3 +10,13 @@ experiments:
   plants: []
   started_at: '2026-06-09 21:45:40'
   notes: ''
+- id: abc*sf
+  name: F1 first run.
+  status: active
+  hypothesis: evaluation, seed stock
+  devices:
+  - 0123456789ABCDEF
+  - BV9700PRO00001133
+  plants: []
+  started_at: '2026-10-05 23:46:07'
+  notes: ''

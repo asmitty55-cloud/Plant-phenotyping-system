@@ -16,6 +16,10 @@ MAX_WORKERS = 64
 DEFAULT_TIMEOUT = 0.2
 
 
+def hidden_subprocess_flags():
+    return getattr(subprocess, "CREATE_NO_WINDOW", 0) if os.name == "nt" else 0
+
+
 def normalize_mac(value):
     raw = str(value or "").strip()
     if not re.fullmatch(r"(?:[0-9a-fA-F]{12}|(?:[0-9a-fA-F]{2}[:-]){5}[0-9a-fA-F]{2})", raw):
@@ -55,6 +59,7 @@ def _windows_ipv4_networks():
             capture_output=True,
             text=True,
             timeout=12,
+            creationflags=hidden_subprocess_flags(),
         )
         if result.returncode != 0 or not result.stdout.strip():
             return []
@@ -159,6 +164,7 @@ def _read_windows_neighbors():
             capture_output=True,
             text=True,
             timeout=5,
+            creationflags=hidden_subprocess_flags(),
         )
         if result.returncode != 0 or not result.stdout.strip():
             return {}
