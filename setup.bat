@@ -44,6 +44,34 @@ if not exist "%PYTHON%" (
     exit /b 1
 )
 
+"%PYTHON%" -m pip install --help >nul 2>&1
+if errorlevel 1 goto repair_pip
+goto pip_ready
+
+:repair_pip
+echo The bundled pip installation is incomplete. Repairing it from Python's local pip wheel...
+set "PIP_BOOTSTRAP_WHEEL="
+for %%F in ("%ROOT%.runtime\Lib\ensurepip\_bundled\pip-*.whl") do if exist "%%~fF" set "PIP_BOOTSTRAP_WHEEL=%%~fF"
+if not defined PIP_BOOTSTRAP_WHEEL (
+    echo ERROR: Python's bundled pip wheel is missing:
+    echo   %ROOT%.runtime\Lib\ensurepip\_bundled
+    exit /b 1
+)
+set "PIP_ORIGINAL_PYTHONPATH=%PYTHONPATH%"
+set "PYTHONPATH=%PIP_BOOTSTRAP_WHEEL%;%PYTHONPATH%"
+"%PYTHON%" -m pip install --no-index --force-reinstall --no-deps "%PIP_BOOTSTRAP_WHEEL%"
+if errorlevel 1 (
+    echo ERROR: Could not repair pip from Python's bundled wheel.
+    exit /b 1
+)
+set "PYTHONPATH=%PIP_ORIGINAL_PYTHONPATH%"
+"%PYTHON%" -m pip install --help >nul 2>&1
+if errorlevel 1 (
+    echo ERROR: pip is still unable to start after repair.
+    exit /b 1
+)
+
+:pip_ready
 "%PYTHON%" -c "import cv2, flask, matplotlib, numpy, pandas, PIL, reportlab, scipy, setuptools, skimage, wheel, yaml, pytest" >nul 2>&1
 if not errorlevel 1 goto verify_tools
 
@@ -51,7 +79,7 @@ echo Installing app and test dependencies from the offline wheelhouse...
 "%PYTHON%" -m pip install --no-index --find-links "%WHEELHOUSE%" -r "%ROOT%requirements.txt" -r "%ROOT%requirements-test.txt" -r "%ROOT%requirements-build.txt"
 if errorlevel 1 (
     echo ERROR: Offline dependency installation failed.
-    echo Confirm the complete wheelhouse is present and matches Windows x64 Python 3.13.
+    echo Check the pip error above and confirm the wheelhouse matches Windows x64 Python 3.13.
     exit /b 1
 )
 
