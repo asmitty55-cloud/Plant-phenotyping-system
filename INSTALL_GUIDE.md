@@ -1,133 +1,48 @@
-# Installation & Distribution Guide
+# Installation
 
-## For Personal Use
+## Install on an offline Windows PC
 
-### Option 1: Simple Direct Run (Easiest)
+The GitHub download includes a Windows x64 Python installer, pre-downloaded Python wheels, and Android Platform-Tools (ADB). The target PC does not need Python, pip, ADB, FFmpeg, or internet access.
+
+1. Download the complete repository ZIP on a connected PC and transfer it to the target PC.
+2. Extract the folder somewhere writable, such as a folder under your user profile. Avoid `Program Files` because the app writes its captures and database beside the checkout.
+3. Keep the `offline` folder and all source files together.
+4. Run `setup.bat` once. It creates `.runtime` beside the app and installs dependencies without using the network or requiring administrator privileges.
+5. Connect an eligible Android phone with USB debugging enabled and approve the computer's authorization prompt on the phone.
+6. Run `run.bat`. It starts the dashboard and the app continues looking for connected phones automatically.
+
+For later launches, run `run.bat` again. `Plant Observatory.vbs` is an alternate launcher for the same checkout-local runtime.
+
+## Test a fresh installation
+
+Run `test.bat` to execute the automated tests using the bundled Python and packages. Tests use an isolated temporary data root and do not rely on a previously generated database, captures, or a connected phone.
+
+## What is included
+
+- Python 3.13 for Windows x64, installed locally in `.runtime`.
+- All Python runtime, test, and source-packaging dependencies as local wheels in `offline/wheels`.
+- ADB and its supporting files in `offline/platform-tools`.
+- OpenCV's bundled FFmpeg libraries for video generation and network-camera compatibility.
+- `ptcapture.apk`, the Android capture client installed automatically on first phone use.
+
+An optional system FFmpeg is used when available; video generation falls back to the OpenCV MP4 encoder in the offline Python wheel. No external video tool is installed system-wide or added to the machine's global `PATH`.
+
+## Troubleshooting
+
+- **Missing offline files:** Confirm that the complete `offline` folder was transferred with the source. `setup.bat` reports exactly which asset is missing.
+- **Phone not listed:** Enable USB debugging, use a data-capable USB cable, reconnect the phone, and accept its RSA authorization prompt. Verify the phone is in the `device` state with `offline\platform-tools\adb.exe devices`.
+- **App does not open:** Run `run.bat` from the checkout to see startup errors. Make sure the folder is writable and that port 5000 is not occupied by another checkout.
+- **Move the app:** The runtime, ADB, and FFmpeg paths are resolved relative to the app folder. Move the entire folder as a unit and run `run.bat` again.
+
+## Developer setup
+
+Development can use a standard Python 3.13 x64 virtual environment:
+
 ```powershell
-cd C:\Program Files\pt
-pip install flask
-python main.py
+py -3.13 -m venv .venv
+.\.venv\Scripts\python.exe -m pip install -e .
+.\.venv\Scripts\python.exe -m pip install -r requirements-test.txt
+.\.venv\Scripts\python.exe -m pytest tests -q
 ```
 
-### Option 2: Package Installation (Recommended)
-```powershell
-cd C:\Program Files\pt
-pip install -e .
-plant-timelapse
-```
-
-### Option 3: Using Batch File (Automatic Admin)
-Double-click `run.bat` - it will automatically request admin privileges and show a menu.
-
----
-
-## For Distribution
-
-### Preparing for Distribution
-
-1. **Update version in setup.py and pyproject.toml**
-   ```python
-   version = "1.0.1"  # Change as needed
-   ```
-
-2. **Update author info**
-   ```python
-   authors = [{name = "Your Name"}]
-   ```
-
-3. **Ensure all dependencies are in requirements.txt**
-   ```
-   flask>=2.0.0
-   ```
-
-### Option A: PyPI Distribution (Public)
-
-1. **Build the package**
-   ```powershell
-   pip install build twine
-   python -m build
-   ```
-
-2. **Create PyPI account** at https://pypi.org/
-
-3. **Upload to PyPI**
-   ```powershell
-   python -m twine upload dist/*
-   ```
-
-4. **Users can then install with**
-   ```powershell
-   pip install plant-timelapse
-   plant-timelapse
-   ```
-
-### Option B: GitHub Distribution
-
-1. **Initialize git repository**
-   ```powershell
-   cd C:\Program Files\pt
-   git init
-   git add .
-   git commit -m "Initial commit"
-   git remote add origin https://github.com/yourusername/plant-timelapse.git
-   git push -u origin main
-   ```
-
-2. **Create release on GitHub with built package**
-   ```powershell
-   python -m build
-   # Upload dist/ files as release assets
-   ```
-
-3. **Users can install from GitHub**
-   ```powershell
-   pip install git+https://github.com/yourusername/plant-timelapse.git
-   ```
-
-### Option C: Standalone Executable (PyInstaller)
-
-For non-Python users:
-
-1. **Install PyInstaller**
-   ```powershell
-   pip install pyinstaller
-   ```
-
-2. **Build executable**
-   ```powershell
-   pyinstaller --onefile --name plant-timelapse --icon=icon.ico scripts/main.py
-   ```
-
-3. **Share the `dist/plant-timelapse.exe` file**
-
-Users can run directly without Python installed!
-
----
-
-## System Requirements
-
-- Windows 10/11 or Linux/macOS
-- Python 3.7+ (not needed if using PyInstaller executable)
-- ADB (Android Debug Bridge) installed and in PATH
-- At least 500MB free disk space for logs/photos
-
----
-
-## Development Setup
-
-### Clone for Development
-```powershell
-git clone https://github.com/yourusername/plant-timelapse.git
-cd plant-timelapse
-pip install -e .[dev]
-```
-
-### Running Tests
-```powershell
-pytest
-```
-
-### Code Formatting
-```powershell
-black scripts/
-```
+The offline bundle is specifically for Windows 10/11 x64. Other operating systems and architectures need their own compatible Python runtime, wheels, and device tools.

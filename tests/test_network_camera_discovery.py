@@ -2,12 +2,30 @@ import ipaddress
 
 import pytest
 import yaml
+from types import SimpleNamespace
 
 from pt.device import network_camera as network_camera
 from pt.device import network_camera_discovery as discovery
 
 
 CAMERA_MAC = "28:f3:66:79:bd:24"
+
+
+def test_windows_discovery_commands_suppress_console_windows(monkeypatch):
+    flags = []
+    monkeypatch.setattr(discovery.shutil, "which", lambda _command: "powershell.exe")
+
+    def run(_command, **kwargs):
+        flags.append(kwargs.get("creationflags"))
+        return SimpleNamespace(returncode=1, stdout="")
+
+    monkeypatch.setattr(discovery.subprocess, "run", run)
+
+    discovery._windows_ipv4_networks()
+    discovery._read_windows_neighbors()
+
+    expected_flags = getattr(discovery.subprocess, "CREATE_NO_WINDOW", 0) if discovery.os.name == "nt" else 0
+    assert flags == [expected_flags, expected_flags]
 
 
 def test_normalize_mac_accepts_common_separators():

@@ -23,6 +23,8 @@ dist/
 .idea/
 Thumbs.db
 .DS_Store
+Plant Observatory.lnk
+ReadMe.txt
 
 # =========================
 # Runtime outputs (pipeline-generated)
@@ -31,7 +33,7 @@ data/
 datasets/
 videos/
 captures/
-images/
+images/*_capabilities.json
 output/
 analysis_debug/
 debug/
@@ -42,6 +44,7 @@ tmp/
 *.log
 *.db
 *.sqlite
+*.sqlite3
 
 # =========================
 # ML artifacts
@@ -63,6 +66,7 @@ bin/
 # explicit app artifacts
 ptcapture.apk
 ptcapture.apk.idsig
+!ptcapture.apk
 
 # =========================
 # Pipeline outputs
@@ -79,3 +83,8 @@ validation/validation_report.json
 *.local.yaml
 configs/network_cameras.local.yaml
 configs/network_camera_discovery.json
+
+# Checkout-local Python install; offline installer assets are intentionally tracked.
+.runtime/
+!offline/
+!offline/**/*.exe

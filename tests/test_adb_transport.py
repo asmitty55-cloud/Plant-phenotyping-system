@@ -27,6 +27,25 @@ def test_adb_devices_includes_only_ready_devices(monkeypatch):
     assert adb_transport.adb_devices() == ["USB123", "192.168.137.42:5555"]
 
 
+def test_get_adb_executable_prefers_bundled_copy(tmp_path, monkeypatch):
+    bundled_adb = tmp_path / "offline" / "platform-tools" / "adb.exe"
+    bundled_adb.parent.mkdir(parents=True)
+    bundled_adb.touch()
+    monkeypatch.delenv("PT_ADB", raising=False)
+    monkeypatch.setattr(adb_transport, "get_default_app_root", lambda: str(tmp_path))
+    monkeypatch.setattr(adb_transport.shutil, "which", lambda name: "system-adb")
+
+    assert adb_transport.get_adb_executable() == str(bundled_adb)
+
+
+def test_get_adb_executable_honors_override(tmp_path, monkeypatch):
+    override = str(tmp_path / "custom-adb.exe")
+    monkeypatch.setenv("PT_ADB", override)
+    monkeypatch.setattr(adb_transport, "get_default_app_root", lambda: str(tmp_path))
+
+    assert adb_transport.get_adb_executable() == override
+
+
 def test_remember_endpoint_updates_existing_entry(monkeypatch):
     saved = []
     monkeypatch.setattr(

@@ -8,18 +8,7 @@ version = "0.1.0"
 description = "Plant phenotyping capture and analysis system"
 readme = "README.md"
 requires-python = ">=3.10"
-dependencies = [
-    "flask>=2.0.0",
-    "matplotlib",
-    "numpy",
-    "opencv-python",
-    "pandas",
-    "pillow",
-    "pyyaml",
-    "reportlab",
-    "scikit-image",
-    "scipy",
-]
+dynamic = ["dependencies"]
 
 [project.scripts]
 pt-dashboard = "pt.api.app:run_app"
@@ -32,3 +21,6 @@ package-dir = {"" = "src"}
 [tool.setuptools.packages.find]
 where = ["src"]
 include = ["pt*"]
+
+[tool.setuptools.dynamic]
+dependencies = {file = ["requirements.txt"]}

@@ -23,3 +23,19 @@ def test_visible_devices_probes_when_requested(monkeypatch):
 
     assert api_app.visible_device_ids(probe_network=True) == []
     assert calls == [True]
+
+
+def test_network_camera_probe_does_not_start_automatic_discovery(monkeypatch):
+    monkeypatch.setattr(api_app, "configured_camera_ids", lambda: ["escam"])
+    monkeypatch.setattr(api_app, "network_camera_status", lambda _camera_id, probe=False: {
+        "configured": True,
+        "reachable": False,
+        "mac_address": "28:f3:66:79:bd:24",
+    })
+    discovery_calls = []
+    monkeypatch.setattr(api_app, "start_network_camera_discovery", lambda camera_id: discovery_calls.append(camera_id))
+
+    statuses = api_app.network_camera_statuses(probe=True)
+
+    assert statuses["escam"]["reachable"] is False
+    assert discovery_calls == []

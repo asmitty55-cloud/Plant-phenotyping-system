@@ -1,9 +1,40 @@
 @echo off
-set "ANDROID_HOME=C:\Users\c_r_a\AppData\Local\Android\Sdk"
-set "JAVA_HOME=C:\Program Files\Android\Android Studio\jbr"
-set "PLATFORM=android-36.1"
-set "BUILD_TOOLS=36.0.0"
-set "PATH=%JAVA_HOME%\bin;%ANDROID_HOME%\build-tools\%BUILD_TOOLS%;%ANDROID_HOME%\platform-tools;%PATH%"
+setlocal
+cd /d "%~dp0"
+if not defined ANDROID_HOME set "ANDROID_HOME=%ANDROID_SDK_ROOT%"
+if not defined ANDROID_HOME set "ANDROID_HOME=%LOCALAPPDATA%\Android\Sdk"
+if not defined PT_ANDROID_PLATFORM set "PT_ANDROID_PLATFORM=android-36.1"
+if not defined PT_ANDROID_BUILD_TOOLS set "PT_ANDROID_BUILD_TOOLS=36.0.0"
+if defined JAVA_HOME set "PATH=%JAVA_HOME%\bin;%PATH%"
+set "PATH=%ANDROID_HOME%\build-tools\%PT_ANDROID_BUILD_TOOLS%;%ANDROID_HOME%\platform-tools;%PATH%"
+
+if not exist "%ANDROID_HOME%\platforms\%PT_ANDROID_PLATFORM%\android.jar" (
+    echo ERROR: Android platform %PT_ANDROID_PLATFORM% was not found under %ANDROID_HOME%.
+    echo Install that platform or set PT_ANDROID_PLATFORM to an installed platform.
+    exit /b 1
+)
+if not exist "%ANDROID_HOME%\build-tools\%PT_ANDROID_BUILD_TOOLS%\aapt.exe" (
+    echo ERROR: Android build-tools %PT_ANDROID_BUILD_TOOLS% were not found under %ANDROID_HOME%.
+    echo Install those build-tools or set PT_ANDROID_BUILD_TOOLS to an installed version.
+    exit /b 1
+)
+where javac >nul 2>&1
+if errorlevel 1 (
+    echo ERROR: Java compiler javac was not found. Set JAVA_HOME or add javac to PATH.
+    exit /b 1
+)
+set "PLATFORM=%PT_ANDROID_PLATFORM%"
+set "BUILD_TOOLS=%PT_ANDROID_BUILD_TOOLS%"
+if not exist build mkdir build
+set "KEYSTORE=%~dp0build\debug.keystore"
+
+if not exist "%KEYSTORE%" (
+    keytool -genkeypair -v -keystore "%KEYSTORE%" -storepass android -alias androiddebugkey -keypass android -keyalg RSA -keysize 2048 -dname "CN=Android Debug,O=Android,C=US" -validity 10000
+    if errorlevel 1 (
+        echo ERROR: Could not create the Android debug signing key.
+        exit /b 1
+    )
+)
 
 echo Building PT Capture APK for %PLATFORM%...
 echo.
@@ -52,7 +83,12 @@ aapt add PTCapture.unsigned.apk classes.dex
 
 REM Sign APK (debug key)
 echo Signing APK...
-call apksigner sign --ks "%USERPROFILE%\.android\debug.keystore" --ks-pass pass:android --min-sdk-version 19 --out ..\ptcapture.apk PTCapture.unsigned.apk
+call apksigner sign --ks "%KEYSTORE%" --ks-pass pass:android --min-sdk-version 19 --out ..\ptcapture.apk PTCapture.unsigned.apk
+if errorlevel 1 (
+    echo ERROR: APK signing failed.
+    cd ..
+    exit /b 1
+)
 
 
 cd ..

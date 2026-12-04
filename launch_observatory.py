@@ -3,16 +3,32 @@
 Start Plant Observatory without a command prompt and open it in an app window.
 """
 import os
+import json
 import shutil
 import socket
 import subprocess
 import sys
 import time
+import uuid
 import urllib.request
 
 
 ROOT = os.path.dirname(os.path.abspath(__file__))
 URL = "http://127.0.0.1:5000/"
+HEALTH_URL = f"{URL}api/health"
+
+
+def server_matches_checkout():
+    try:
+        with urllib.request.urlopen(HEALTH_URL, timeout=2) as response:
+            payload = json.loads(response.read().decode("utf-8"))
+    except (OSError, ValueError):
+        return False
+    if not isinstance(payload, dict):
+        return False
+    expected_app = os.path.realpath(os.path.join(ROOT, "src", "pt", "api", "app.py"))
+    expected_id = uuid.uuid5(uuid.NAMESPACE_URL, os.path.normcase(expected_app)).hex
+    return payload.get("checkout_id") == expected_id
 
 
 def port_is_open(host="127.0.0.1", port=5000):
@@ -24,7 +40,7 @@ def port_is_open(host="127.0.0.1", port=5000):
 def wait_for_server(timeout=30):
     deadline = time.time() + timeout
     while time.time() < deadline:
-        if port_is_open():
+        if port_is_open() and server_matches_checkout():
             try:
                 with urllib.request.urlopen(URL, timeout=2) as response:
                     if response.status == 200:
@@ -46,12 +62,10 @@ def pythonw_path():
 
 
 def python_candidates():
-    user_home = os.path.expanduser("~")
     candidates = [
+        os.path.join(ROOT, ".runtime", "python.exe"),
         sys.executable,
         os.path.join(ROOT, ".venv", "Scripts", "python.exe"),
-        os.path.join(user_home, ".platformio", "penv", "Scripts", "python.exe"),
-        os.path.join(user_home, ".platformio", "python3", "python.exe"),
         shutil.which("python"),
         shutil.which("py"),
     ]
@@ -80,6 +94,11 @@ def python_can_run_observatory(exe):
 
 def start_server_if_needed():
     if port_is_open():
+        if not server_matches_checkout():
+            raise RuntimeError(
+                "Port 5000 is serving a different checkout or application. "
+                "Close that server before launching this checkout."
+            )
         return
 
     creationflags = 0
@@ -134,7 +153,15 @@ def open_app_window():
 
 
 def main():
-    start_server_if_needed()
+    try:
+        start_server_if_needed()
+    except RuntimeError as exc:
+        if os.name == "nt":
+            import ctypes
+            ctypes.windll.user32.MessageBoxW(None, str(exc), "Plant Observatory", 0x10)
+        else:
+            print(exc, file=sys.stderr)
+        return 1
     if wait_for_server():
         open_app_window()
         return 0
