@@ -45,11 +45,7 @@ for /f "tokens=2,*" %%A in ('reg query "HKCU\Software\Python\PythonCore\3.13\Ins
 if not defined REGISTERED_PYTHON_DIR (
     for /f "tokens=2,*" %%A in ('reg query "HKLM\Software\Python\PythonCore\3.13\InstallPath" /ve 2^>nul') do if /i "%%A"=="REG_SZ" if exist "%%B\python.exe" set "REGISTERED_PYTHON_DIR=%%B"
 )
-if not defined REGISTERED_PYTHON_DIR (
-    echo ERROR: Python installation finished without creating %PYTHON%.
-    echo No usable registered Python 3.13 installation was found to create the local runtime.
-    exit /b 1
-)
+if not defined REGISTERED_PYTHON_DIR goto repair_stale_python
 echo Creating the local runtime from the existing Python 3.13 installation...
 "%REGISTERED_PYTHON_DIR%\python.exe" -m venv "%ROOT%.runtime"
 if errorlevel 1 (
@@ -58,6 +54,25 @@ if errorlevel 1 (
 )
 if not exist "%PYTHON%" (
     echo ERROR: Virtual environment creation finished without creating %PYTHON%.
+    exit /b 1
+)
+goto python_ready
+
+:repair_stale_python
+echo No registered Python 3.13 executable is available. Removing the stale installer registration...
+"%PYTHON_INSTALLER%" /uninstall /quiet
+if errorlevel 1 (
+    echo ERROR: Could not remove the stale Python installer registration.
+    exit /b 1
+)
+echo Reinstalling bundled Python 3.13 locally...
+"%PYTHON_INSTALLER%" /quiet InstallAllUsers=0 TargetDir="%ROOT%.runtime" Include_pip=1 Include_launcher=0 Include_test=0 Shortcuts=0 PrependPath=0
+if errorlevel 1 (
+    echo ERROR: Python reinstallation failed.
+    exit /b 1
+)
+if not exist "%PYTHON%" (
+    echo ERROR: Python reinstallation finished without creating %PYTHON%.
     exit /b 1
 )
 
